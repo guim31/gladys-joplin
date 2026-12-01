@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 ### Added
 
 - A _Joplin_ device (notes, latest changed note) and one device per followed
@@ -19,3 +21,6 @@ the notes of the version's GitHub Release.
 - The _Create a Joplin note or to-do_ and _Check a Joplin to-do_ scene actions.
 - The _Joplin to-dos_ dashboard widget, with a button to check each to-do.
 - Texts and documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-joplin/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-joplin/releases/tag/v1.0.0
