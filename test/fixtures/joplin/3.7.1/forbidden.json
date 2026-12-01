@@ -1,0 +1,3 @@
+{
+  "error": "Invalid \"token\" parameter: \n\nError: Invalid \"token\" parameter\n    at Api.checkToken_ (/usr/local/lib/node_modules/joplin/node_modules/@joplin/lib/services/rest/Api.js:183:19)\n    at Api.route (/usr/local/lib/node_modules/joplin/node_modules/@joplin/lib/services/rest/Api.js:147:14)\n    at execRequest (/usr/local/lib/node_modules/joplin/node_modules/@joplin/lib/ClipperServer.js:236:54)\n    at Server.<anonymous> (/usr/local/lib/node_modules/joplin/node_modules/@joplin/lib/ClipperServer.js:281:30)\n    at Server.emit (node:events:519:28)\n    at parserOnIncoming (node:_http_server:1186:12)\n    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)"
+}

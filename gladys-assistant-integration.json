@@ -1,177 +1,598 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Joplin",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Joplin notes and to-dos in Gladys: notebooks, overdue to-dos, reminders, notes from scenes.",
+    "fr": "Notes et tâches Joplin dans Gladys : carnets, tâches en retard, rappels, notes créées par scène.",
+    "de": "Joplin-Notizen und -Aufgaben in Gladys: Notizbücher, überfällige Aufgaben, Erinnerungen, Szenen.",
+    "es": "Notas y tareas de Joplin en Gladys: libretas, tareas atrasadas, recordatorios, notas desde escenas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-joplin:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-joplin/main/cover.png",
+  "categories": ["services"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect Joplin",
+        "fr": "Connecter Joplin",
+        "de": "Joplin verbinden",
+        "es": "Conectar Joplin"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "In Joplin (desktop app, or terminal client with `joplin server start`), open Options → Web Clipper, enable the service and copy the token (Advanced options). Joplin only listens on its own computer: make it reachable from Gladys with a port forwarder (see the documentation). Joplin must be running.",
+        "fr": "Dans Joplin (application de bureau, ou client en ligne de commande avec `joplin server start`), ouvrez Options → Web Clipper, activez le service et copiez le jeton (Options avancées). Joplin n'écoute que sur son propre ordinateur : rendez-le joignable depuis Gladys par un relais de port (voir la documentation). Joplin doit être ouvert.",
+        "de": "Öffne in Joplin (Desktop-App oder Terminal-Client mit `joplin server start`) Optionen → Web Clipper, aktiviere den Dienst und kopiere das Token (Erweiterte Optionen). Joplin lauscht nur auf seinem eigenen Rechner: Mach es mit einer Portweiterleitung von Gladys aus erreichbar (siehe Dokumentation). Joplin muss laufen.",
+        "es": "En Joplin (aplicación de escritorio, o cliente de terminal con `joplin server start`), abra Opciones → Web Clipper, active el servicio y copie el token (Opciones avanzadas). Joplin solo escucha en su propio ordenador: hágalo accesible desde Gladys con un reenvío de puerto (vea la documentación). Joplin debe estar abierto."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://joplinapp.org/help/apps/clipper",
+          "label": {
+            "en": "Joplin Web Clipper",
+            "fr": "Web Clipper de Joplin",
+            "de": "Joplin Web Clipper",
+            "es": "Web Clipper de Joplin"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "url",
+      "type": "string",
+      "label": {
+        "en": "Joplin address",
+        "fr": "Adresse de Joplin",
+        "de": "Joplin-Adresse",
+        "es": "Dirección de Joplin"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50:41185",
+        "fr": "ex. 192.168.1.50:41185",
+        "de": "z. B. 192.168.1.50:41185",
+        "es": "p. ej. 192.168.1.50:41185"
+      },
+      "description": {
+        "en": "The computer running Joplin, and the port of its forwarder (41184 if none is given).",
+        "fr": "L'ordinateur où tourne Joplin, et le port de son relais (41184 si aucun n'est indiqué).",
+        "de": "Der Rechner, auf dem Joplin läuft, und der Port seiner Weiterleitung (41184, wenn keiner angegeben ist).",
+        "es": "El ordenador donde funciona Joplin y el puerto de su reenvío (41184 si no se indica ninguno)."
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "token",
+      "type": "secret",
+      "label": {
+        "en": "Web Clipper token",
+        "fr": "Jeton du Web Clipper",
+        "de": "Web-Clipper-Token",
+        "es": "Token del Web Clipper"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Joplin → Options → Web Clipper → Advanced options.",
+        "fr": "Joplin → Options → Web Clipper → Options avancées.",
+        "de": "Joplin → Optionen → Web Clipper → Erweiterte Optionen.",
+        "es": "Joplin → Opciones → Web Clipper → Opciones avanzadas."
+      },
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "notebooks",
+      "type": "string",
+      "label": {
+        "en": "Followed notebooks",
+        "fr": "Carnets suivis",
+        "de": "Verfolgte Notizbücher",
+        "es": "Libretas seguidas"
+      },
+      "placeholder": {
+        "en": "e.g. Home, Work/Projects",
+        "fr": "ex. Maison, Travail/Projets",
+        "de": "z. B. Zuhause, Arbeit/Projekte",
+        "es": "p. ej. Casa, Trabajo/Proyectos"
+      },
+      "description": {
+        "en": "One device per notebook, sub-notebooks included. Separated by commas; empty: every top-level notebook.",
+        "fr": "Un appareil par carnet, sous-carnets compris. Séparés par des virgules ; vide : tous les carnets de premier niveau.",
+        "de": "Ein Gerät pro Notizbuch, Unter-Notizbücher inbegriffen. Durch Kommas getrennt; leer: alle Notizbücher der obersten Ebene.",
+        "es": "Un dispositivo por libreta, sublibretas incluidas. Separadas por comas; vacío: todas las libretas de primer nivel."
+      },
       "required": false,
-      "default": "celsius",
+      "default": ""
+    },
+    {
+      "key": "refresh_minutes",
+      "type": "select",
+      "label": {
+        "en": "Read Joplin every",
+        "fr": "Lire Joplin toutes les",
+        "de": "Joplin lesen alle",
+        "es": "Leer Joplin cada"
+      },
+      "description": {
+        "en": "Reminders come at their due time; counters change at each read.",
+        "fr": "Les rappels arrivent à l'heure ; les compteurs changent à chaque lecture.",
+        "de": "Erinnerungen kommen pünktlich; Zähler ändern sich bei jedem Lesen.",
+        "es": "Los recordatorios llegan a su hora; los contadores cambian en cada lectura."
+      },
+      "required": false,
+      "default": "15",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "5",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 minutes",
+            "fr": "15 minutes",
+            "de": "15 Minuten",
+            "es": "15 minutos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 minutes",
+            "fr": "30 minutes",
+            "de": "30 Minuten",
+            "es": "30 minutos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "60 minutes",
+            "fr": "60 minutes",
+            "de": "60 Minuten",
+            "es": "60 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of names and messages",
+        "fr": "Langue des noms et messages",
+        "de": "Sprache der Namen und Meldungen",
+        "es": "Idioma de nombres y mensajes"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Feature names are set when a device is added to Gladys.",
+        "fr": "Les noms des fonctionnalités sont fixés à l'ajout d'un appareil dans Gladys.",
+        "de": "Die Namen der Funktionen werden beim Hinzufügen eines Geräts zu Gladys festgelegt.",
+        "es": "Los nombres de las funciones se fijan al añadir un dispositivo a Gladys."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "todo_due",
+      "label": {
+        "en": "Joplin to-do due",
+        "fr": "Échéance d'une tâche Joplin",
+        "de": "Joplin-Aufgabe fällig",
+        "es": "Vencimiento de una tarea de Joplin"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The due date (alarm) of an open Joplin to-do arrives.",
+        "fr": "L'échéance (alarme) d'une tâche Joplin ouverte arrive.",
+        "de": "Die Fälligkeit (Alarm) einer offenen Joplin-Aufgabe ist erreicht.",
+        "es": "Llega el vencimiento (alarma) de una tarea abierta de Joplin."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "notebook",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "required": false,
+          "label": {
+            "en": "Notebook (empty: all)",
+            "fr": "Carnet (vide : tous)",
+            "de": "Notizbuch (leer: alle)",
+            "es": "Libreta (vacío: todas)"
+          },
+          "description": {
+            "en": "A notebook device: only its to-dos.",
+            "fr": "Un appareil carnet : seulement ses tâches.",
+            "de": "Ein Notizbuch-Gerät: nur seine Aufgaben.",
+            "es": "Un dispositivo de libreta: solo sus tareas."
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "task_title",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "To-do title",
+            "fr": "Titre de la tâche",
+            "de": "Titel der Aufgabe",
+            "es": "Título de la tarea"
+          }
+        },
+        {
+          "key": "notebook_name",
+          "type": "string",
+          "label": {
+            "en": "Notebook",
+            "fr": "Carnet",
+            "de": "Notizbuch",
+            "es": "Libreta"
+          }
+        },
+        {
+          "key": "due",
+          "type": "string",
+          "label": {
+            "en": "Due date",
+            "fr": "Échéance",
+            "de": "Fälligkeit",
+            "es": "Vencimiento"
+          }
+        },
+        {
+          "key": "note_id",
+          "type": "string",
+          "label": {
+            "en": "Note id",
+            "fr": "Identifiant de la note",
+            "de": "Notiz-ID",
+            "es": "Id. de la nota"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "create_note",
+      "label": {
+        "en": "Create a Joplin note or to-do",
+        "fr": "Créer une note ou une tâche Joplin",
+        "de": "Joplin-Notiz oder -Aufgabe erstellen",
+        "es": "Crear una nota o tarea de Joplin"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Creates a note in a notebook; with a due date, a to-do that Joplin reminds you of.",
+        "fr": "Crée une note dans un carnet ; avec une échéance, une tâche que Joplin vous rappellera.",
+        "de": "Erstellt eine Notiz in einem Notizbuch; mit Fälligkeit eine Aufgabe, an die Joplin dich erinnert.",
+        "es": "Crea una nota en una libreta; con vencimiento, una tarea que Joplin le recordará."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "title",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Title",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Título"
+          }
+        },
+        {
+          "key": "body",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Body (optional)",
+            "fr": "Corps (facultatif)",
+            "de": "Inhalt (optional)",
+            "es": "Cuerpo (opcional)"
+          },
+          "description": {
+            "en": "Markdown, like in Joplin.",
+            "fr": "En Markdown, comme dans Joplin.",
+            "de": "Markdown, wie in Joplin.",
+            "es": "En Markdown, como en Joplin."
+          }
+        },
+        {
+          "key": "notebook",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Notebook (empty: Joplin's choice)",
+            "fr": "Carnet (vide : choix de Joplin)",
+            "de": "Notizbuch (leer: Wahl von Joplin)",
+            "es": "Libreta (vacío: elección de Joplin)"
+          },
+          "description": {
+            "en": "Its title or path, e.g. Home/Shopping.",
+            "fr": "Son titre ou son chemin, ex. Maison/Courses.",
+            "de": "Titel oder Pfad, z. B. Zuhause/Einkauf.",
+            "es": "Su título o ruta, p. ej. Casa/Compras."
+          }
+        },
+        {
+          "key": "todo",
+          "type": "boolean",
+          "required": false,
+          "label": {
+            "en": "To-do",
+            "fr": "Tâche",
+            "de": "Aufgabe",
+            "es": "Tarea"
+          }
+        },
+        {
+          "key": "due",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Due date (optional)",
+            "fr": "Échéance (facultatif)",
+            "de": "Fälligkeit (optional)",
+            "es": "Vencimiento (opcional)"
+          },
+          "placeholder": {
+            "en": "e.g. 2026-12-24 18:00, or 18:00",
+            "fr": "ex. 24/12/2026 18:00, ou 18:00",
+            "de": "z. B. 2026-12-24 18:00 oder 18:00",
+            "es": "p. ej. 24/12/2026 18:00, o 18:00"
+          },
+          "description": {
+            "en": "A due date makes it a to-do.",
+            "fr": "Une échéance en fait une tâche.",
+            "de": "Eine Fälligkeit macht sie zur Aufgabe.",
+            "es": "Un vencimiento la convierte en tarea."
+          }
+        },
+        {
+          "key": "due_in_minutes",
+          "type": "number",
+          "required": false,
+          "min": 1,
+          "label": {
+            "en": "Or due in (minutes)",
+            "fr": "Ou échéance dans (minutes)",
+            "de": "Oder fällig in (Minuten)",
+            "es": "O vence en (minutos)"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "note_id",
+          "type": "string",
+          "label": {
+            "en": "Note id",
+            "fr": "Identifiant de la note",
+            "de": "Notiz-ID",
+            "es": "Id. de la nota"
+          }
+        },
+        {
+          "key": "note_title",
+          "type": "string",
+          "label": {
+            "en": "Note title",
+            "fr": "Titre de la note",
+            "de": "Titel der Notiz",
+            "es": "Título de la nota"
+          }
+        },
+        {
+          "key": "notebook_name",
+          "type": "string",
+          "label": {
+            "en": "Notebook",
+            "fr": "Carnet",
+            "de": "Notizbuch",
+            "es": "Libreta"
+          }
+        }
+      ]
+    },
+    {
+      "key": "complete_todo",
+      "label": {
+        "en": "Check a Joplin to-do",
+        "fr": "Cocher une tâche Joplin",
+        "de": "Joplin-Aufgabe abhaken",
+        "es": "Marcar una tarea de Joplin"
+      },
+      "description": {
+        "en": "Marks as done the open to-do with this title (the most urgent one if several).",
+        "fr": "Marque comme terminée la tâche ouverte portant ce titre (la plus urgente s'il y en a plusieurs).",
+        "de": "Markiert die offene Aufgabe mit diesem Titel als erledigt (die dringendste, wenn es mehrere gibt).",
+        "es": "Marca como terminada la tarea abierta con este título (la más urgente si hay varias)."
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "title",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "To-do title",
+            "fr": "Titre de la tâche",
+            "de": "Titel der Aufgabe",
+            "es": "Título de la tarea"
+          },
+          "description": {
+            "en": "Exactly as in Joplin (capitals aside).",
+            "fr": "Exactement comme dans Joplin (majuscules mises à part).",
+            "de": "Genau wie in Joplin (Großschreibung egal).",
+            "es": "Exactamente como en Joplin (salvo mayúsculas)."
+          }
+        },
+        {
+          "key": "notebook",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Notebook (empty: all)",
+            "fr": "Carnet (vide : tous)",
+            "de": "Notizbuch (leer: alle)",
+            "es": "Libreta (vacío: todas)"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "note_id",
+          "type": "string",
+          "label": {
+            "en": "Note id",
+            "fr": "Identifiant de la note",
+            "de": "Notiz-ID",
+            "es": "Id. de la nota"
+          }
+        },
+        {
+          "key": "task_title",
+          "type": "string",
+          "label": {
+            "en": "To-do title",
+            "fr": "Titre de la tâche",
+            "de": "Titel der Aufgabe",
+            "es": "Título de la tarea"
+          }
+        },
+        {
+          "key": "notebook_name",
+          "type": "string",
+          "label": {
+            "en": "Notebook",
+            "fr": "Carnet",
+            "de": "Notizbuch",
+            "es": "Libreta"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "tasks",
+      "label": {
+        "en": "Joplin to-dos",
+        "fr": "Tâches Joplin",
+        "de": "Joplin-Aufgaben",
+        "es": "Tareas de Joplin"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Open to-dos, overdue first, with a button to check each one.",
+        "fr": "Les tâches ouvertes, en retard d'abord, avec un bouton pour les cocher.",
+        "de": "Offene Aufgaben, überfällige zuerst, mit einer Taste zum Abhaken.",
+        "es": "Tareas abiertas, atrasadas primero, con un botón para marcarlas."
+      },
+      "icon": "check-square",
+      "action_timeout_seconds": 40,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "required": false,
+          "label": {
+            "en": "Notebook (empty: all)",
+            "fr": "Carnet (vide : tous)",
+            "de": "Notizbuch (leer: alle)",
+            "es": "Libreta (vacío: todas)"
+          },
+          "description": {
+            "en": "A notebook device shows only its to-dos.",
+            "fr": "Un appareil carnet ne montre que ses tâches.",
+            "de": "Ein Notizbuch-Gerät zeigt nur seine Aufgaben.",
+            "es": "Un dispositivo de libreta muestra solo sus tareas."
+          }
+        },
+        {
+          "key": "hide_counters",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "label": {
+            "en": "Hide the counters",
+            "fr": "Masquer les compteurs",
+            "de": "Zähler ausblenden",
+            "es": "Ocultar los contadores"
+          }
+        },
+        {
+          "key": "hide_buttons",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "label": {
+            "en": "Hide the buttons",
+            "fr": "Masquer les boutons",
+            "de": "Tasten ausblenden",
+            "es": "Ocultar los botones"
+          }
+        }
+      ]
     }
   ]
 }

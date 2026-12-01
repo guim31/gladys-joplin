@@ -32,15 +32,20 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+src/app.js                        registers every SDK handler on the hub (index.js and the tests)
+src/hub.js                        the link to Joplin: reads, devices, states, reminders, actions, status
+src/joplin/client.js              Joplin Data API client (paged lists, errors, token never logged)
+src/joplin/model.js               notebooks tree, followed notebooks, to-do figures, due dates typed in scenes
+src/devices.js                    Joplin and notebook devices, their states
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/widgets.js                    dashboard widget `tasks` (manifest `widgets`)
+src/texts.js                      every text of the container, in en/fr/de/es; ActionFailure
+src/store.js                      /data/joplin-state.json: the reminder mark
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys and a fake Joplin
+test/fixtures/joplin/3.7.1/       answers recorded on a real Joplin CLI 3.7.1
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +264,19 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Joplin (API Data, vérifié sur Joplin CLI 3.7.1 le 01/12/2026)
+
+- Le service Web Clipper **n'écoute que sur `127.0.0.1:41184`**, desktop comme CLI : le conteneur ne
+  l'atteint que par un relais de port (socat, `netsh interface portproxy`, proxy inverse) sur la machine
+  de Joplin. La doc le dit en tête ; l'adresse sans port prend 41184, les docs proposent 41185 pour le relais.
+- Le jeton passe en **paramètre d'URL** (`?token=`) : ne jamais journaliser une URL, ni le
+  `cause.message` d'une erreur `fetch` (il peut citer l'adresse) ; seulement `cause.code`.
+- Mauvais jeton : 403 `{ error }` ; id inconnu : 404 ; `limit` > 100 : 500. Les erreurs portent la pile
+  de Joplin : n'en garder que la première ligne. `/ping` répond `JoplinClipperServer` sans jeton.
+- Les listes excluent la corbeille et les conflits ; `POST /notes` accepte un `parent_id` inexistant
+  (le carnet est vérifié avant) et, sans `parent_id`, range la note dans le dernier carnet choisi.
+- `/search` ne trouve rien sur un profil CLI neuf (index pas encore construit) : l'intégration ne s'en sert
+  pas et lit toutes les notes (titres et champs de tâche seulement, triées par création).
+- Rappels : minuteur sur la prochaine échéance connue, marque persistée (`dueMark`) ; une échéance égale à
+  « maintenant » au moment de reprogrammer doit rester candidate (bogue trouvé par un test instable).
