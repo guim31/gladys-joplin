@@ -549,13 +549,17 @@ export class Hub {
         continue; // announced before a retry moved the mark back
       }
       let outcome = await this.#fireDue(note);
-      if (outcome === 'retry') {
-        // A to-do that keeps failing must not hold back the others for hours.
+      if (outcome === 'retry-note') {
+        // Joplin answers, but fails on this very to-do (5xx): one that keeps
+        // failing must not hold back the others for hours. An outage (Joplin
+        // or Gladys down) counts nothing: MAX_LATE bounds it.
         const tries = (this.dueTries.get(key) ?? 0) + 1;
         this.dueTries.set(key, tries);
         if (tries >= MAX_DUE_TRIES) {
           logger.warn(`Reminder of ${note.id} given up after ${tries} tries`);
           outcome = 'skipped';
+        } else {
+          outcome = 'retry';
         }
       }
       if (outcome === 'retry') {
@@ -589,7 +593,7 @@ export class Hub {
   /**
    * One reminder: the to-do is read again (done or moved since the last read:
    * no reminder), then announced.
-   * @returns {Promise<'fired' | 'skipped' | 'retry'>}
+   * @returns {Promise<'fired' | 'skipped' | 'retry' | 'retry-note'>}
    */
   async #fireDue(note) {
     let fresh;
@@ -600,12 +604,11 @@ export class Hub {
         return 'skipped'; // deleted meanwhile
       }
       // Only what may pass is tried again: Joplin down, slow, or failing (5xx).
+      const outage = !(err instanceof JoplinError) || ['unreachable', 'timeout'].includes(err.kind);
       const transient =
-        !(err instanceof JoplinError) ||
-        ['unreachable', 'timeout'].includes(err.kind) ||
-        (err.kind === 'http' && (err.status >= 500 || err.status === 429));
+        outage || (err.kind === 'http' && (err.status >= 500 || err.status === 429));
       logger.debug(`Reminder of ${note.id} ${transient ? 'waits' : 'skipped'}: ${err.message}`);
-      return transient ? 'retry' : 'skipped';
+      return outage ? 'retry' : transient ? 'retry-note' : 'skipped';
     }
     if (!isOpen(fresh) || fresh.due !== note.due) {
       return 'skipped';
@@ -770,12 +773,20 @@ export class Hub {
     let folder = findFolder((await this.#data()).tree, wanted);
     if (!folder) {
       await this.refresh();
+      this.#throwIfFailing();
       folder = this.loaded ? findFolder(this.data.tree, wanted) : null;
     }
     if (!folder) {
       throw failure('notebook', { name: wanted });
     }
     return folder;
+  }
+
+  /** After a fresh read that failed, the real reason rather than "not found". */
+  #throwIfFailing() {
+    if (this.failure) {
+      throw this.#actionError(new JoplinError(this.failure, 'read failed'));
+    }
   }
 
   #afterWrite() {
@@ -861,11 +872,20 @@ export class Hub {
       ).open[0];
     };
     let task = find(await this.#data());
-    if (!task) {
-      // Created since the last read?
-      await this.refresh();
-      task = this.loaded ? find(this.data) : null;
+    if (task) {
+      try {
+        return await this.#complete(task.id, task.due);
+      } catch (err) {
+        // Done or changed since the last read: read again, look again.
+        if (err.code !== 'changed') {
+          throw err;
+        }
+      }
     }
+    // Created, renamed or done since the last read?
+    await this.refresh();
+    this.#throwIfFailing();
+    task = this.loaded ? find(this.data) : null;
     if (noFolder) {
       throw failure('notebook', { name: wanted });
     }

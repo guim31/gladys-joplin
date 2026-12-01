@@ -434,3 +434,22 @@ test('a notebook created since the last read is found by a fresh read', async (t
   const none = await world.fake.sceneAction('complete_todo', { title: 'X', notebook: 'Cave' });
   assert.equal(none.error.fr, 'Aucun carnet « Cave » dans Joplin.');
 });
+
+test('reminders: a Joplin outage of ten minutes loses no reminder', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  world.server.addNote({ title: 'A', due: NOW + 60_000 });
+  world.server.addNote({ title: 'B', due: NOW + 120_000 });
+  await world.hub.refresh();
+  world.server.goDown();
+  for (let minute = 1; minute <= 10; minute += 1) {
+    world.clock.now = NOW + minute * 60_000;
+    await world.hub.checkDues();
+  }
+  world.server.goUp();
+  await world.hub.checkDues();
+  assert.deepEqual(
+    dueEvents(world.fake).map((e) => e.data.task_title),
+    ['A', 'B'],
+  );
+});

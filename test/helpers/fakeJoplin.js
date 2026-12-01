@@ -113,7 +113,7 @@ export function createJoplin() {
     const match = pathname.match(/^\/notes\/([^/]+)$/);
     if (match) {
       if (state.failNote === decodeURIComponent(match[1])) {
-        throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+        return answer(500, { error: 'Internal Server Error: SQLITE_BUSY: \n\nError' });
       }
       const note = byId(decodeURIComponent(match[1]));
       if (!note) {

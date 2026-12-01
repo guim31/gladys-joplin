@@ -208,7 +208,8 @@ export class ActionFailure extends Error {
   }
 }
 
-export const failure = (code, values) => new ActionFailure(actionMessage(code, values));
+export const failure = (code, values) =>
+  Object.assign(new ActionFailure(actionMessage(code, values)), { code });
 
 export const pick = (table, language) => table[language] ?? table.en;
 

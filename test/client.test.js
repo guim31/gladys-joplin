@@ -101,10 +101,10 @@ test('errors: 403 bad token, 404, unreachable, not Joplin — never the token', 
   const slow = new JoplinClient({
     url: HOST,
     token: TOKEN,
-    timeout: 20,
-    fetch: (url, init) =>
+    // What fetch throws when AbortSignal.timeout fires.
+    fetch: () =>
       new Promise((resolve, reject) =>
-        init.signal.addEventListener('abort', () => reject(init.signal.reason)),
+        setTimeout(() => reject(new DOMException('timed out', 'TimeoutError')), 10),
       ),
   });
   assert.equal((await kinds(() => slow.ping()))[0], 'timeout');
