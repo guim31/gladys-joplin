@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-joplin",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Joplin integration for Gladys Assistant: notebooks, to-dos, due-date reminders, notes and to-dos written from scenes.",
   "type": "module",
   "main": "index.js",
   "scripts": {

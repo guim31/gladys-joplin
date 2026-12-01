@@ -1,0 +1,11 @@
+{
+  "items": [
+    { "id": "0871ef1851b84d47998562a420de99c4", "parent_id": "", "title": "Maison" },
+    {
+      "id": "a0d94227e8004710b4d1e77a292615bf",
+      "parent_id": "0871ef1851b84d47998562a420de99c4",
+      "title": "Courses"
+    }
+  ],
+  "has_more": false
+}

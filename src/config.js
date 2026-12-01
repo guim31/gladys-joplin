@@ -1,45 +1,101 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Integration configuration: defaults (they mirror the `default` values of the
+// manifest `config_schema`, see test/manifest.test.js) and normalization, so
+// the rest of the code never deals with strings, blanks or `undefined`.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+export const LANGUAGES = ['en', 'fr', 'de', 'es'];
+
+export const REFRESH_MINUTES = ['5', '15', '30', '60'];
+
+/** The port of the Joplin Web Clipper service (Joplin → Options → Web Clipper). */
+export const DEFAULT_PORT = 41184;
+
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  url: '',
+  token: '',
+  notebooks: '',
+  refresh_minutes: '15',
+  language: 'fr',
 };
 
 /**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
+ * Turn what the user typed into the base URL of the Joplin Data API:
+ * - `192.0.2.10` or `pc-salon`: http, port 41184 (the Joplin default);
+ * - `192.0.2.10:41185`: http, that port;
+ * - `https://joplin.example.org/api`: exactly that address (reverse proxy).
+ * A pasted `/ping`, `/notes`… or `?token=` is dropped. Returns null when it is
+ * not usable.
+ * @param {unknown} raw
+ * @returns {string | null}
+ */
+export function normalizeUrl(raw) {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const text = raw.trim();
+  if (text === '') {
+    return null;
+  }
+  const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text);
+  let url;
+  try {
+    url = new URL(hasScheme ? text : `http://${text}`);
+  } catch {
+    return null;
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.hostname === '') {
+    return null;
+  }
+  if (url.username || url.password) {
+    // Credentials in the URL would end up in logs and error messages.
+    return null;
+  }
+  // Without a scheme nor a port, the address of the computer running Joplin.
+  const port = !hasScheme && url.port === '' ? `:${DEFAULT_PORT}` : '';
+  const path = url.pathname
+    .replace(/\/(ping|notes|folders|tags|search|auth)(\/.*)?$/i, '')
+    .replace(/\/+$/, '');
+  return `${url.protocol}//${url.host}${port}${path}`;
+}
+
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+/**
+ * `Maison, Travail/Projets` -> ['Maison', 'Travail/Projets'] (commas,
+ * semicolons or lines; duplicates dropped, 20 at most).
+ * @param {unknown} raw
+ */
+export function parseNotebookList(raw) {
+  const seen = new Set();
+  const list = [];
+  for (const part of text(raw).split(/[,;\n]/)) {
+    const name = part.trim().slice(0, 200);
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      list.push(name);
+    }
+  }
+  return list.slice(0, 20);
+}
+
+/**
+ * @param {Record<string, unknown>} raw the configuration returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const typed = text(source.url);
+  const url = normalizeUrl(typed);
+  const refresh = String(source.refresh_minutes ?? '');
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    url,
+    urlInvalid: typed !== '' && url === null,
+    // A token pasted with its parameter name works as well.
+    token: text(source.token).replace(/^\??token=/i, ''),
+    notebooks: parseNotebookList(source.notebooks),
+    refreshMinutes: Number(
+      REFRESH_MINUTES.includes(refresh) ? refresh : DEFAULT_CONFIG.refresh_minutes,
+    ),
+    language: LANGUAGES.includes(source.language) ? source.language : DEFAULT_CONFIG.language,
   };
 }
