@@ -164,7 +164,11 @@ export class JoplinClient {
   }
 
   folders() {
-    return this.#all('/folders', { fields: FOLDER_FIELDS });
+    return this.#all('/folders', {
+      fields: FOLDER_FIELDS,
+      order_by: 'created_time',
+      order_dir: 'ASC',
+    });
   }
 
   /** Every note (titles and to-do fields only, never the body), oldest first. */

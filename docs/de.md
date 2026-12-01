@@ -43,7 +43,7 @@ Die Zähler folgen jedem Lesen, die Zahl der überfälligen Aufgaben ändert sic
 
 ## Szenen-Auslöser
 
-**Joplin-Aufgabe fällig**: Die Fälligkeit (Alarm) einer offenen Aufgabe ist erreicht. Die Integration wacht zur Fälligkeitszeit auf, liest die Aufgabe erneut (erledigt oder verschoben: keine Erinnerung) und löst dann aus. Filter: ein Notizbuch-Gerät (leer: alle). Variablen: Titel der Aufgabe, Notizbuch, Fälligkeit (`2026-12-24 18:00`), Notiz-ID.
+**Joplin-Aufgabe fällig**: Die Fälligkeit (Alarm) einer offenen Aufgabe ist erreicht. Die Integration wacht zur Fälligkeitszeit auf, liest die Aufgabe erneut (erledigt oder verschoben: keine Erinnerung) und löst dann aus. Filter: ein Notizbuch-Gerät (leer: alle); eine Aufgabe eines verfolgten Unter-Notizbuchs trägt das Gerät dieses Unter-Notizbuchs. Variablen: Titel der Aufgabe, Notizbuch, Fälligkeit (`2026-12-24 18:00`), Notiz-ID.
 
 Eine Aufgabe, die weniger als ein Lesen vor ihrer Fälligkeit erstellt oder verschoben wurde, wird beim nächsten Lesen gemeldet. Eine Erinnerung, die Joplin oder Gladys nicht annehmen kann, wird sechs Stunden lang erneut versucht und dann verworfen. Bei der Installation schon vergangene Fälligkeiten werden nicht gemeldet.
 

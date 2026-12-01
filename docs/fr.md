@@ -43,7 +43,7 @@ Les compteurs suivent chaque lecture, et le nombre de tâches en retard change �
 
 ## Déclencheurs de scène
 
-**Échéance d'une tâche Joplin** : l'échéance (alarme) d'une tâche ouverte arrive. L'intégration se réveille à l'heure dite, relit la tâche (terminée ou déplacée : pas de rappel), puis déclenche. Filtre : un appareil carnet (vide : tous). Variables : titre de la tâche, carnet, échéance (`2026-12-24 18:00`), identifiant de la note.
+**Échéance d'une tâche Joplin** : l'échéance (alarme) d'une tâche ouverte arrive. L'intégration se réveille à l'heure dite, relit la tâche (terminée ou déplacée : pas de rappel), puis déclenche. Filtre : un appareil carnet (vide : tous) ; une tâche d'un sous-carnet suivi porte l'appareil de ce sous-carnet. Variables : titre de la tâche, carnet, échéance (`2026-12-24 18:00`), identifiant de la note.
 
 Une tâche créée ou déplacée moins d'une lecture avant son échéance est annoncée à la lecture suivante. Un rappel que Joplin ou Gladys ne peut pas prendre est retenté pendant six heures, puis abandonné. Les échéances déjà passées à l'installation ne sont pas annoncées.
 

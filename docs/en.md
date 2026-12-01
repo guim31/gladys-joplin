@@ -43,7 +43,7 @@ The counters follow each read, and the overdue count moves at the due time. Feat
 
 ## Scene triggers
 
-**Joplin to-do due**: the due date (alarm) of an open to-do arrives. The integration wakes up at the due time, checks the to-do again (done or moved: no reminder), then fires. Filter: a notebook device (empty: all). Variables: to-do title, notebook, due date (`2026-12-24 18:00`), note id.
+**Joplin to-do due**: the due date (alarm) of an open to-do arrives. The integration wakes up at the due time, checks the to-do again (done or moved: no reminder), then fires. Filter: a notebook device (empty: all); a to-do of a followed sub-notebook carries the device of that sub-notebook. Variables: to-do title, notebook, due date (`2026-12-24 18:00`), note id.
 
 A to-do created or moved less than a read before its due date is announced at the next read. A reminder that Joplin or Gladys cannot take is tried again for six hours, then dropped. Due dates already past when the integration is installed are not announced.
 

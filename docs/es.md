@@ -43,7 +43,7 @@ Los contadores siguen cada lectura, y el número de tareas atrasadas cambia a la
 
 ## Disparadores de escena
 
-**Vencimiento de una tarea de Joplin**: llega el vencimiento (alarma) de una tarea abierta. La integración se despierta a la hora indicada, vuelve a leer la tarea (terminada o movida: sin recordatorio) y luego dispara. Filtro: un dispositivo de libreta (vacío: todas). Variables: título de la tarea, libreta, vencimiento (`2026-12-24 18:00`), id. de la nota.
+**Vencimiento de una tarea de Joplin**: llega el vencimiento (alarma) de una tarea abierta. La integración se despierta a la hora indicada, vuelve a leer la tarea (terminada o movida: sin recordatorio) y luego dispara. Filtro: un dispositivo de libreta (vacío: todas); una tarea de una sublibreta seguida lleva el dispositivo de esa sublibreta. Variables: título de la tarea, libreta, vencimiento (`2026-12-24 18:00`), id. de la nota.
 
 Una tarea creada o movida menos de una lectura antes de su vencimiento se anuncia en la lectura siguiente. Un recordatorio que Joplin o Gladys no puede recibir se reintenta durante seis horas y luego se descarta. Los vencimientos ya pasados al instalar la integración no se anuncian.
 

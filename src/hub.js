@@ -67,6 +67,8 @@ export const DEFAULT_TIMINGS = {
 export const MAX_LATE = 6 * 3_600_000;
 // Reminders fired at once at most (a library imported with past dates).
 export const MAX_DUE_EVENTS = 10;
+// Checks after which a reminder that keeps failing is given up.
+export const MAX_DUE_TRIES = 5;
 
 const linkOf = (config) => JSON.stringify([config.url, config.token]);
 
@@ -100,6 +102,10 @@ export class Hub {
     this.dueChecking = Promise.resolve();
     this.dueTimer = null;
     this.dueRetrying = false;
+    /** `<id>@<due>` announced past the mark (a retry moves the mark back) */
+    this.dueFired = new Set();
+    /** `<id>@<due>` -> failed checks: a to-do that keeps failing is given up */
+    this.dueTries = new Map();
     this.eventFailing = false;
     this.devicesFailing = false;
     this.publishFailing = false;
@@ -123,6 +129,9 @@ export class Hub {
   async start(config) {
     const saved = await this.store.load();
     this.dueMark = Number.isFinite(saved.dueMark) ? saved.dueMark : null;
+    if (Array.isArray(saved.fired)) {
+      this.dueFired = new Set(saved.fired.filter((k) => typeof k === 'string').slice(-100));
+    }
     await this.reconfigure(config);
   }
 
@@ -453,7 +462,15 @@ export class Hub {
 
   /** The followed notebook holding a notebook (its device), or null. */
   #followedOf(folderId) {
-    return this.followed.find((f) => f.ids.has(folderId)) ?? null;
+    // The deepest one: "Home" and "Home/Shopping" both followed, a to-do of
+    // Shopping carries the Shopping device (a scene filter on it must match).
+    let best = null;
+    for (const followed of this.followed) {
+      if (followed.ids.has(folderId) && (!best || followed.path.length > best.path.length)) {
+        best = followed;
+      }
+    }
+    return best;
   }
 
   /** Wake up at the next due date known (an hour at most). */
@@ -527,25 +544,46 @@ export class Hub {
         logger.info(`More than ${MAX_DUE_EVENTS} to-dos due at once: the others are skipped`);
         break;
       }
-      const outcome = await this.#fireDue(note);
+      const key = `${note.id}@${note.due}`;
+      if (this.dueFired.has(key)) {
+        continue; // announced before a retry moved the mark back
+      }
+      let outcome = await this.#fireDue(note);
+      if (outcome === 'retry') {
+        // A to-do that keeps failing must not hold back the others for hours.
+        const tries = (this.dueTries.get(key) ?? 0) + 1;
+        this.dueTries.set(key, tries);
+        if (tries >= MAX_DUE_TRIES) {
+          logger.warn(`Reminder of ${note.id} given up after ${tries} tries`);
+          outcome = 'skipped';
+        }
+      }
       if (outcome === 'retry') {
         this.dueRetrying = true;
         mark = note.due - 1;
         break;
       }
+      this.dueTries.delete(key);
       if (outcome === 'fired') {
         fired += 1;
+        this.dueFired.add(key);
       }
     }
     await this.#saveMark(Math.max(mark, this.dueMark));
   }
 
   async #saveMark(mark) {
-    if (mark === this.dueMark) {
+    const before = this.dueFired.size;
+    for (const key of this.dueFired) {
+      if (Number(key.slice(key.lastIndexOf('@') + 1)) <= mark) {
+        this.dueFired.delete(key);
+      }
+    }
+    if (mark === this.dueMark && before === this.dueFired.size && this.dueFired.size === 0) {
       return;
     }
     this.dueMark = mark;
-    await this.store.save({ dueMark: mark });
+    await this.store.save({ dueMark: mark, fired: [...this.dueFired] });
   }
 
   /**
@@ -561,8 +599,13 @@ export class Hub {
       if (err instanceof JoplinError && err.kind === 'not_found') {
         return 'skipped'; // deleted meanwhile
       }
-      logger.debug(`Reminder of ${note.id} waits: ${err.message}`);
-      return 'retry';
+      // Only what may pass is tried again: Joplin down, slow, or failing (5xx).
+      const transient =
+        !(err instanceof JoplinError) ||
+        ['unreachable', 'timeout'].includes(err.kind) ||
+        (err.kind === 'http' && (err.status >= 500 || err.status === 429));
+      logger.debug(`Reminder of ${note.id} ${transient ? 'waits' : 'skipped'}: ${err.message}`);
+      return transient ? 'retry' : 'skipped';
     }
     if (!isOpen(fresh) || fresh.due !== note.due) {
       return 'skipped';
@@ -722,6 +765,19 @@ export class Hub {
     return this.data;
   }
 
+  /** A notebook by title or path; one created since the last read is read again. */
+  async #folder(wanted) {
+    let folder = findFolder((await this.#data()).tree, wanted);
+    if (!folder) {
+      await this.refresh();
+      folder = this.loaded ? findFolder(this.data.tree, wanted) : null;
+    }
+    if (!folder) {
+      throw failure('notebook', { name: wanted });
+    }
+    return folder;
+  }
+
   #afterWrite() {
     this.refresh().catch(() => {});
   }
@@ -749,11 +805,7 @@ export class Hub {
     const wanted = typeof notebook === 'string' ? notebook.trim() : '';
     let folder = null;
     if (wanted) {
-      const { tree } = await this.#data();
-      folder = findFolder(tree, wanted);
-      if (!folder) {
-        throw failure('notebook', { name: wanted });
-      }
+      folder = await this.#folder(wanted);
     }
     let note;
     try {
@@ -788,12 +840,15 @@ export class Hub {
     }
     this.#clientOrFail();
     const wanted = typeof notebook === 'string' ? notebook.trim() : '';
+    let noFolder = false;
     const find = (data) => {
       let ids = null;
+      noFolder = false;
       if (wanted) {
         const folder = findFolder(data.tree, wanted);
         if (!folder) {
-          throw failure('notebook', { name: wanted });
+          noFolder = true;
+          return null;
         }
         ids = descendants(data.tree, folder.id);
       }
@@ -810,6 +865,9 @@ export class Hub {
       // Created since the last read?
       await this.refresh();
       task = this.loaded ? find(this.data) : null;
+    }
+    if (noFolder) {
+      throw failure('notebook', { name: wanted });
     }
     if (!task) {
       throw failure('no_task', { name });

@@ -548,7 +548,7 @@
         "es": "Tareas abiertas, atrasadas primero, con un botón para marcarlas."
       },
       "icon": "check-square",
-      "action_timeout_seconds": 20,
+      "action_timeout_seconds": 40,
       "settings": [
         {
           "key": "device",

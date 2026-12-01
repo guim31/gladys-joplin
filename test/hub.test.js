@@ -373,3 +373,64 @@ test('an address without port gets the Joplin one; the token is sent as a parame
   assert.equal(world.fake.connectionStatus.connected, true);
   assert.equal(PORTAIL.length, 32);
 });
+
+test('reminders: a retry announces nothing twice, a failing to-do is given up', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  const due = NOW + 60_000;
+  world.server.addNote({ title: 'A', due });
+  const b = world.server.addNote({ title: 'B', due });
+  world.server.addNote({ title: 'C', due: due + 60_000 });
+  await world.hub.refresh();
+  world.clock.now = NOW + 3 * 60_000;
+  world.server.state.failNote = b.id;
+  await world.hub.checkDues();
+  assert.deepEqual(
+    dueEvents(world.fake).map((e) => e.data.task_title),
+    ['A'],
+  );
+  world.server.state.failNote = undefined;
+  await world.hub.checkDues();
+  assert.deepEqual(
+    dueEvents(world.fake).map((e) => e.data.task_title),
+    ['A', 'B', 'C'],
+    'B once Joplin answers, A not twice',
+  );
+
+  const d = world.server.addNote({ title: 'D', due: world.clock.now + 60_000 });
+  world.server.addNote({ title: 'E', due: world.clock.now + 120_000 });
+  await world.hub.refresh();
+  world.clock.now += 3 * 60_000;
+  world.server.state.failNote = d.id;
+  for (let i = 0; i < 5; i += 1) {
+    await world.hub.checkDues();
+  }
+  assert.deepEqual(
+    dueEvents(world.fake)
+      .slice(3)
+      .map((e) => e.data.task_title),
+    ['E'],
+    'D given up after five tries, E not held back',
+  );
+});
+
+test('a to-do of a followed sub-notebook carries the sub-notebook device', async (t) => {
+  const world = await createWorld({ config: { ...CONFIG, notebooks: 'Maison, Maison/Courses' } });
+  t.after(() => world.app.stop());
+  world.server.addNote({ title: 'Lait', parent: COURSES, due: NOW + 60_000 });
+  await world.hub.refresh();
+  world.clock.now = NOW + 2 * 60_000;
+  await world.hub.checkDues();
+  assert.equal(dueEvents(world.fake)[0].data.notebook, notebookDevice(COURSES));
+});
+
+test('a notebook created since the last read is found by a fresh read', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  world.server.addFolder({ title: 'Garage' });
+  const ack = await world.fake.sceneAction('create_note', { title: 'Pneus', notebook: 'garage' });
+  assert.equal(ack.success, true, JSON.stringify(ack.error));
+  assert.equal(ack.data.outputs.notebook_name, 'Garage');
+  const none = await world.fake.sceneAction('complete_todo', { title: 'X', notebook: 'Cave' });
+  assert.equal(none.error.fr, 'Aucun carnet « Cave » dans Joplin.');
+});

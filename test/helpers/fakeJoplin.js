@@ -112,6 +112,9 @@ export function createJoplin() {
     }
     const match = pathname.match(/^\/notes\/([^/]+)$/);
     if (match) {
+      if (state.failNote === decodeURIComponent(match[1])) {
+        throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+      }
       const note = byId(decodeURIComponent(match[1]));
       if (!note) {
         return answer(404, fixture('not-found'));

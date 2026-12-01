@@ -13,7 +13,7 @@
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
 import { WIDGET_KEY } from './hub.js';
 import { shortDate } from './joplin/model.js';
-import { UNTITLED, pick } from './texts.js';
+import { ActionFailure, UNTITLED, actionMessage, pick } from './texts.js';
 
 // Action keys of the buttons: permanent once published (unique, the core
 // drops a button whose key is taken).
@@ -137,7 +137,7 @@ export async function get(hub, { settings = {}, language = 'en' } = {}) {
 
 export async function action(hub, { actionKey, params = {} }) {
   if (!DONE_ACTIONS.includes(actionKey) || typeof params?.id !== 'string') {
-    throw new Error(`Unknown action ${actionKey}`);
+    throw new ActionFailure(actionMessage('gone'));
   }
   const done = await hub.completeById(
     params.id,
